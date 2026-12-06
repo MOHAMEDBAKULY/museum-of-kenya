@@ -6,12 +6,26 @@ import { MuseumPlan } from './MuseumPlan'
 
 const ORDER: Level[] = ['grounds', 'ground', 'upper']
 
+const btnMotion =
+  'transition-transform duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone motion-reduce:transition-none motion-reduce:active:scale-100'
+
+const TABS = [
+  { id: 'rooms' as const, label: 'Galleries', panel: 'maphub-panel-rooms' },
+  { id: 'visit' as const, label: 'Plan a visit', panel: 'maphub-panel-visit' },
+]
+
 export function MapHub({ onClose }: { onClose?: () => void }) {
   const goTo = useTour((s) => s.goTo)
   const phase = useTour((s) => s.phase)
   const current = useTour((s) => s.room)
   const [hover, setHover] = useState<RoomId | null>(null)
   const [tab, setTab] = useState<'rooms' | 'visit'>('rooms')
+  const [entered, setEntered] = useState(false)
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setEntered(true))
+    return () => cancelAnimationFrame(id)
+  }, [])
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose?.()
@@ -22,22 +36,56 @@ export function MapHub({ onClose }: { onClose?: () => void }) {
   const hovered = ROOMS.find((r) => r.id === hover)
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-ink/80 backdrop-blur-md" role="dialog" aria-label="Museum map">
-      <header className="flex items-center justify-between px-5 pt-5 sm:px-10 sm:pt-8">
-        <div>
-          <div className="eyebrow text-rust">The map</div>
-          <h2 className="font-serif text-3xl text-bone sm:text-5xl">Choose where to stand</h2>
+    <div
+      className={`fixed inset-0 z-30 flex flex-col bg-ink/80 backdrop-blur-md transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
+        entered ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-1 scale-[0.985] opacity-0 motion-reduce:translate-y-0 motion-reduce:scale-100'
+      }`}
+      role="dialog"
+      aria-label="Museum map"
+    >
+      <header className="flex flex-col gap-3 px-5 pt-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-10 sm:pt-8">
+        <div className="flex items-start justify-between gap-3 sm:block">
+          <div className="min-w-0">
+            <div className="eyebrow text-rust">The map</div>
+            <h2 className="font-serif text-3xl text-bone sm:text-5xl">Choose where to stand</h2>
+          </div>
+          {onClose && (
+            <button
+              onClick={onClose}
+              className={`glass shrink-0 rounded-full px-4 py-2 text-xs text-bone hover:bg-white/10 sm:hidden ${btnMotion}`}
+              aria-label="Close map"
+            >
+              Close
+            </button>
+          )}
         </div>
-        <div className="flex items-center gap-2">
-          <div className="glass hidden rounded-full p-1 sm:flex">
-            {(['rooms', 'visit'] as const).map((t) => (
-              <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-1.5 text-xs transition ${tab === t ? 'bg-bone text-ink' : 'text-bone/80 hover:text-bone'}`}>
-                {t === 'rooms' ? 'Galleries' : 'Plan a visit'}
+
+        <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end">
+          <div className="glass flex min-w-0 flex-1 rounded-full p-1 sm:flex-none" role="tablist" aria-label="Map sections">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                id={`maphub-tab-${t.id}`}
+                aria-selected={tab === t.id}
+                aria-controls={t.panel}
+                tabIndex={tab === t.id ? 0 : -1}
+                onClick={() => setTab(t.id)}
+                className={`min-w-0 flex-1 rounded-full px-3 py-1.5 text-xs transition-colors sm:flex-none sm:px-4 ${
+                  tab === t.id ? 'bg-bone text-ink' : 'text-bone/80 hover:text-bone'
+                } ${btnMotion}`}
+              >
+                {t.label}
               </button>
             ))}
           </div>
           {onClose && (
-            <button onClick={onClose} className="glass rounded-full px-4 py-2 text-xs text-bone hover:bg-white/10" aria-label="Close map">
+            <button
+              onClick={onClose}
+              className={`glass hidden shrink-0 rounded-full px-4 py-2 text-xs text-bone hover:bg-white/10 sm:inline-flex ${btnMotion}`}
+              aria-label="Close map"
+            >
               Close
             </button>
           )}
@@ -61,49 +109,54 @@ export function MapHub({ onClose }: { onClose?: () => void }) {
         </div>
 
         <div className="scrollbar-thin min-h-0 overflow-y-auto pr-1">
-          <div className="mb-4 flex rounded-full p-1 sm:hidden glass">
-            {(['rooms', 'visit'] as const).map((t) => (
-              <button key={t} onClick={() => setTab(t)} className={`flex-1 rounded-full px-4 py-1.5 text-xs transition ${tab === t ? 'bg-bone text-ink' : 'text-bone/80'}`}>
-                {t === 'rooms' ? 'Galleries' : 'Plan a visit'}
-              </button>
-            ))}
+          <div
+            id="maphub-panel-rooms"
+            role="tabpanel"
+            aria-labelledby="maphub-tab-rooms"
+            hidden={tab !== 'rooms'}
+          >
+            {tab === 'rooms' &&
+              ORDER.map((lvl) => (
+                <section key={lvl} className="mb-6">
+                  <h3 className="eyebrow mb-2 text-muted">{LEVEL_LABEL[lvl]}</h3>
+                  <ul className="grid gap-2 sm:grid-cols-2">
+                    {ROOMS.filter((r) => r.level === lvl).map((r) => (
+                      <li key={r.id}>
+                        <button
+                          onClick={() => goTo(r.id)}
+                          onMouseEnter={() => setHover(r.id)}
+                          onMouseLeave={() => setHover(null)}
+                          className={`group flex w-full items-center gap-3 rounded-2xl border p-2 text-left transition ${
+                            phase === 'tour' && r.id === current ? 'border-rust/70 bg-rust/10' : 'border-bone/10 hover:border-bone/30 hover:bg-white/5'
+                          }`}
+                        >
+                          <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-2">
+                            {r.cover ? (
+                              <img src={r.cover} alt="" className="h-full w-full object-cover opacity-80 transition group-hover:opacity-100" loading="lazy" />
+                            ) : (
+                              <div className="grid h-full w-full place-items-center font-serif text-2xl text-bone/30">{r.numeral}</div>
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="eyebrow text-[9px] text-rust">{r.numeral === '0' ? 'Start' : `Room ${r.numeral}`}</div>
+                            <div className="truncate font-serif text-xl leading-tight text-bone">{r.name}</div>
+                            <div className="truncate text-[12px] text-bone/60">{r.tagline}</div>
+                          </div>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
           </div>
-          {tab === 'rooms' ? (
-            ORDER.map((lvl) => (
-              <section key={lvl} className="mb-6">
-                <h3 className="eyebrow mb-2 text-muted">{LEVEL_LABEL[lvl]}</h3>
-                <ul className="grid gap-2 sm:grid-cols-2">
-                  {ROOMS.filter((r) => r.level === lvl).map((r) => (
-                    <li key={r.id}>
-                      <button
-                        onClick={() => goTo(r.id)}
-                        onMouseEnter={() => setHover(r.id)}
-                        onMouseLeave={() => setHover(null)}
-                        className={`group flex w-full items-center gap-3 rounded-2xl border p-2 text-left transition ${
-                          phase === 'tour' && r.id === current ? 'border-rust/70 bg-rust/10' : 'border-bone/10 hover:border-bone/30 hover:bg-white/5'
-                        }`}
-                      >
-                        <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-2">
-                          {r.cover ? (
-                            <img src={r.cover} alt="" className="h-full w-full object-cover opacity-80 transition group-hover:opacity-100" loading="lazy" />
-                          ) : (
-                            <div className="grid h-full w-full place-items-center font-serif text-2xl text-bone/30">{r.numeral}</div>
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="eyebrow text-[9px] text-rust">{r.numeral === '0' ? 'Start' : `Room ${r.numeral}`}</div>
-                          <div className="truncate font-serif text-xl leading-tight text-bone">{r.name}</div>
-                          <div className="truncate text-[12px] text-bone/60">{r.tagline}</div>
-                        </div>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))
-          ) : (
-            <Visit />
-          )}
+          <div
+            id="maphub-panel-visit"
+            role="tabpanel"
+            aria-labelledby="maphub-tab-visit"
+            hidden={tab !== 'visit'}
+          >
+            {tab === 'visit' && <Visit />}
+          </div>
         </div>
       </div>
     </div>

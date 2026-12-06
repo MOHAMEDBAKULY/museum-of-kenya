@@ -25,6 +25,12 @@ export function HUD() {
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+      const t = e.target
+      if (t instanceof HTMLElement) {
+        const tag = t.tagName
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable) return
+      }
       if (e.key === 'm' || e.key === 'M') setMenu(!useTour.getState().menuOpen)
       if (e.key === 'o' || e.key === 'O') setMode(useTour.getState().mode === 'walk' ? 'orbit' : 'walk')
       if (e.key === 'h' || e.key === 'H' || e.key === '?') setHelp(!useTour.getState().helpOpen)
