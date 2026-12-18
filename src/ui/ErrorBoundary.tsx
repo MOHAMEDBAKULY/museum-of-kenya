@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from 'react'
+import { Component, useState, type ReactNode } from 'react'
 import { ROOMS } from '../data/rooms'
 import { SOURCES } from '../data/sources'
 
@@ -27,28 +27,58 @@ export function hasWebGL() {
   }
 }
 
+const actionMotion =
+  'transition-[transform,background-color] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone motion-reduce:transition-none motion-reduce:active:scale-100'
+
+function RoomCover({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <div className="aspect-video w-full bg-ink-2" aria-hidden={failed || undefined}>
+      {!failed && (
+        <img
+          src={src}
+          alt=""
+          className="aspect-video w-full object-cover"
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </div>
+  )
+}
+
 /** Shown when WebGL is missing or the scene fails: still lets people browse the rooms. */
 export function Fallback({ reason, detail }: { reason: string; detail?: string }) {
   return (
-    <div className="scrollbar-thin fixed inset-0 overflow-y-auto bg-ink p-6 sm:p-12">
+    <div className="scrollbar-thin fixed inset-0 overflow-y-auto touch-pan-y bg-ink p-6 sm:p-12">
       <div className="eyebrow text-rust">Nairobi National Museum</div>
       <h1 className="mt-2 font-serif text-4xl text-bone sm:text-6xl">{reason}</h1>
       <p className="mt-3 max-w-xl text-bone/75">
         Your browser could not draw the 3D galleries. You can reload to try again, or browse the rooms and photographs below.
-        {detail && <span className="mt-2 block text-[12px] text-muted">Details: {detail}</span>}
+        {detail && <span className="mt-2 block break-words text-[12px] text-muted">Details: {detail}</span>}
       </p>
-      <div className="mt-5 flex gap-3">
-        <button onClick={() => location.reload()} className="rounded-full bg-bone px-6 py-3 text-sm text-ink">
+      <div className="mt-5 flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={() => location.reload()}
+          className={`rounded-full bg-bone px-6 py-3 text-sm text-ink hover:bg-white ${actionMotion}`}
+        >
           Reload the tour
         </button>
-        <a href={SOURCES.nnm.url} target="_blank" rel="noreferrer" className="glass rounded-full px-6 py-3 text-sm text-bone">
+        <a
+          href={SOURCES.nnm.url}
+          target="_blank"
+          rel="noreferrer"
+          className={`glass rounded-full px-6 py-3 text-sm text-bone hover:bg-white/10 ${actionMotion}`}
+        >
           Visit museums.or.ke
         </a>
       </div>
       <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ROOMS.map((r) => (
           <li key={r.id} className="overflow-hidden rounded-2xl border border-bone/10">
-            {r.cover && <img src={r.cover} alt="" className="aspect-video w-full object-cover" loading="lazy" />}
+            {r.cover && <RoomCover src={r.cover} />}
             <div className="p-4">
               <div className="eyebrow text-rust">{r.numeral}</div>
               <div className="font-serif text-2xl text-bone">{r.name}</div>
