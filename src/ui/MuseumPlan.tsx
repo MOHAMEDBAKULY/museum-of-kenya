@@ -1,4 +1,12 @@
+import type { KeyboardEvent } from 'react'
 import { ROOMS, type RoomId } from '../data/rooms'
+
+function activateOnKey(e: KeyboardEvent, action: () => void) {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    action()
+  }
+}
 
 export function MuseumPlan({
   current,
@@ -38,13 +46,19 @@ export function MuseumPlan({
         return (
           <g
             key={r.id}
-            className="cursor-pointer"
+            className="cursor-pointer outline-none focus-visible:[&>rect]:stroke-[#efe7da] focus-visible:[&>rect]:stroke-[1.6]"
             onClick={() => onPick(r.id)}
+            onKeyDown={(e) => activateOnKey(e, () => onPick(r.id))}
             onMouseEnter={() => onHover?.(r.id)}
             onMouseLeave={() => onHover?.(null)}
+            onFocus={() => onHover?.(r.id)}
+            onBlur={() => onHover?.(null)}
             role="button"
+            tabIndex={0}
             aria-label={`Go to ${r.name}`}
+            aria-current={active ? 'location' : undefined}
           >
+            <title>{r.name}</title>
             <rect
               x={x}
               y={y}
@@ -57,7 +71,7 @@ export function MuseumPlan({
               strokeOpacity={active || hov ? 1 : 0.72}
               strokeWidth="0.45"
               strokeDasharray={r.level === 'upper' ? '1 0.6' : undefined}
-              style={{ transition: 'fill 300ms, stroke-opacity 300ms' }}
+              className="transition-[fill,stroke-opacity] duration-[160ms] ease-out motion-reduce:transition-none"
             />
             <text x={x + 1.2} y={y + 3.2} fontSize="2.4" fill={active ? '#fff6ea' : '#efe7da'} fontFamily="Instrument Serif, serif">
               {r.numeral}
